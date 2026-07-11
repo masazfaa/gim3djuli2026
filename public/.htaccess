@@ -1,0 +1,53 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# =========================================================================
+# KONFIGURASI TAMBAHAN UNTUK WEBGIS & CESIUM 3D TERRAIN
+# =========================================================================
+
+<IfModule mod_headers.c>
+    # Izinkan akses dari mana saja (Mengatasi CORS Block jika diakses beda port/domain)
+    Header set Access-Control-Allow-Origin "*"
+</IfModule>
+
+# Pastikan file konfigurasi CTB dibaca dengan benar
+AddType application/json .json
+
+# PENTING: Aturan khusus untuk file .terrain (Hasil CTB)
+<FilesMatch "\.terrain$">
+    # 1. Paksa browser membaca file ini sebagai aliran data biner (bukan teks)
+    ForceType application/octet-stream
+
+    # 2. INI KUNCI ANTI LAG! Beritahu browser bahwa file ini aslinya adalah GZIP.
+    # Tanpa ini, Cesium akan nelan data mentah dan WebGL akan langsung crash/blank.
+    Header set Content-Encoding gzip
+</FilesMatch>
+
+# (Opsional jika nanti Abang mainan model 3D Gedung .glb/.gltf)
+<IfModule mod_mime.c>
+    AddType model/gltf-binary .glb
+    AddType model/gltf+json .gltf
+</IfModule>
